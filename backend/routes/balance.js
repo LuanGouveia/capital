@@ -3,15 +3,22 @@ var router = express.Router();
 const pool = require("../database/db");
 const jwt = require("jsonwebtoken");
 
+const JWT_SECRET = process.env.JWT_SECRET;
+
 function authenticateToken(req, res, next) {
     const authHeader = req.headers["authorization"];
     const token = authHeader && authHeader.split(" ")[1];
 
     if (token == null) return res.sendStatus(401);
 
-    jwt.verify(token, "my_JWT_SECRET", (err, user) => {
+    if (!JWT_SECRET) {
+        console.error("JWT_SECRET não configurado.");
+        return res.status(500).json({ error: "Configuração de autenticação inválida" });
+    }
+
+    jwt.verify(token, JWT_SECRET, (err, user) => {
         if (err) {
-            console.error("Token inválido:", err);
+            console.error("Token inválido:", err.message);
             return res.sendStatus(403);
         }
 
@@ -25,14 +32,11 @@ router.post("/addValue", authenticateToken, async function (req, res, next) {
 
     const { profitorexpense, value, expenseType, category, desc } = req.body;
 
-    if (!userId || value == null || !expenseType || !category) {
-        console.log(userId, profitorexpense, value, expenseType, category, desc);
+    if (!userId || value == null || !expenseType || !category || !profitorexpense) {
         return res.status(400).json({ error: "Todos os campos são obrigatórios" });
     }
 
     try {
-        console.log("Recebido para adicionar valor:", userId, req.body);
-
         const [result] = await pool.execute("insert into balance(userId, profitOrExpense, expensetype, category, value, description) values (?,?,?,?,?,?)", [
             userId,
             profitorexpense,
@@ -103,7 +107,6 @@ router.delete("/delete/:id", authenticateToken, async function (req, res) {
             return res.status(404).json({ error: "Registro não encontrado ou sem permissão." });
         }
 
-        console.log("SUCESSO: Item deletado.");
         res.json({ message: "Transação deletada com sucesso!" });
     } catch (error) {
         console.error("Erro ao deletar:", error);

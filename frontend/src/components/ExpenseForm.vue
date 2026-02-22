@@ -37,10 +37,10 @@
 
                     <div class="control radio-input">
                         <div>
-                            <input type="radio" name="expenseType" id="expenseType1" value="Fixed" v-model="expenseType" /> Fixed
+                            <input type="radio" name="expenseType" id="expenseType1" value="fixed" v-model="expenseType" required /> Fixed
                         </div>
                         <div>
-                            <input type="radio" name="expenseType" id="expenseType2" value="Occasional" v-model="expenseType" /> Occasional
+                            <input type="radio" name="expenseType" id="expenseType2" value="occasional" v-model="expenseType" /> Occasional
                         </div>
                     </div>
 
@@ -92,7 +92,7 @@
 
         data() {
             return {
-                isProfit: "",
+                isProfit: false,
                 value: '',
                 expenseType: '',
                 category: '',
@@ -104,53 +104,26 @@
             async addExpense() {
 
                 const token = localStorage.getItem('token');
-                console.log('Using token:', token);
 
                 if (!token) {
-                    throw new Error('No token found, user might not be authenticated');
-                }
-
-                let profitOrSpent = this.isProfit;
-                let expenseType = this.expenseType;
-
-                if (profitOrSpent){
-                    profitOrSpent = 'profit';
-                } else {
-                    profitOrSpent = 'expense';
-                }
-
-                if (expenseType){
-                    expenseType = 'Fixed';
-                } else {
-                    expenseType = 'Occasional';
+                    alert('Sessão inválida. Faça login novamente.');
+                    return;
                 }
 
                 const expense = {
-                    profitorexpense: profitOrSpent,
+                    profitorexpense: this.isProfit ? 'profit' : 'expense',
                     value: this.value,
                     expenseType: this.expenseType,
                     category: this.category,
                     desc: this.desc
                 };
 
-                console.log('Expense added:', expense);
-
-                this.value = '';
-                this.radiotype = '';
-                this.category = '';
-                this.desc = '';
-
                 try {
-
-                    if (!token) {
-                        throw new Error('No token found, user might not be authenticated');
-                    }
-
                     const response = await fetch(`${BASE_URL}/balance/addValue`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            authorization: `Bearer ${token}`
+                            Authorization: `Bearer ${token}`
                         },
                         body: JSON.stringify(expense)
                     });
@@ -160,9 +133,13 @@
                     }
 
                     const responseData = await response.json();
-                    console.log('Server response:', responseData);
                     this.$emit('addExpense', responseData);
 
+                    this.value = '';
+                    this.expenseType = '';
+                    this.category = '';
+                    this.desc = '';
+                    this.isProfit = false;
                 } catch (error) {
                     console.error('Error adding expense:', error);
                     alert('Failed to add expense. Please try again.');

@@ -1,9 +1,9 @@
 <template>
     <nav class="navbar">
         <div class="navbar-brand">
-            <a class="navbar-item" to="/">
+            <router-link class="navbar-item" to="/">
                 <img src="@/assets/moneyfavicon.png" alt="Logo">
-            </a>
+            </router-link>
         </div>
         <div class="navbar-menu">
             <div class="navbar-start">

@@ -99,7 +99,7 @@
         }
 
         try {
-            const response = await api.post("/user/register", userData)
+            const response = await api.post("/users/register", userData)
             
             console.log("Success",response.data)
             alert("Account successful created")

@@ -4,6 +4,8 @@ const pool = require("../database/db");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
+const JWT_SECRET = process.env.JWT_SECRET;
+
 router.post("/register", async function (req, res, next) {
     const { username, email, password } = req.body;
 
@@ -15,11 +17,7 @@ router.post("/register", async function (req, res, next) {
         const saltRounds = 10;
         const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-        console.log("Recebido para cadastro:", req.body);
-
         const [result] = await pool.execute("insert into users(username, email, password) values (?,?,?)", [username, email, hashedPassword]);
-
-        console.log("cadastro confirmado! ID inserido:", result.insertId);
 
         res.status(201).json({ message: "Usuário cadastrado com sucesso!", userId: result.insertId });
     } catch (error) {
@@ -33,6 +31,11 @@ router.post("/login", async function (req, res, next) {
 
     if (!email || !password) {
         return res.status(400).json({ error: "Email e senha são obrigatórios" });
+    }
+
+    if (!JWT_SECRET) {
+        console.error("JWT_SECRET não configurado.");
+        return res.status(500).json({ error: "Configuração de autenticação inválida" });
     }
 
     try {
@@ -50,7 +53,7 @@ router.post("/login", async function (req, res, next) {
             return res.status(401).json({ error: "Credenciais inválidas" });
         }
 
-        const token = jwt.sign({ userId: user.userId, username: user.username }, "my_JWT_SECRET", { expiresIn: "1h" });
+        const token = jwt.sign({ userId: user.userId, username: user.username }, JWT_SECRET, { expiresIn: "1h" });
 
         res.status(200).json({
             message: "Login bem-sucedido",
